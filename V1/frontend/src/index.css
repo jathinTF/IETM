@@ -1,0 +1,345 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink-950: #0a0f1a;
+  --color-ink-900: #0f1626;
+  --color-ink-850: #141d33;
+  --color-ink-800: #1a2440;
+  --color-ink-700: #25324f;
+  --color-ink-600: #34425f;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background-color: var(--color-ink-950);
+    color: #e2e8f0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    letter-spacing: -0.006em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+  }
+
+  /* Readable document surface for the IETM content panel */
+  .doc-prose {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: #1f2937;
+  }
+  .doc-prose p,
+  .doc-prose li {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .doc-prose h2,
+  .doc-prose h3,
+  .doc-prose h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.015em;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  html[data-content-font='sans'] .doc-prose p,
+  html[data-content-font='sans'] .doc-prose li {
+    font-family: var(--font-sans);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-700) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-ink-700);
+    border-radius: 4px;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  main {
+    overflow: visible !important;
+  }
+  * {
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+  .card,
+  figure,
+  table {
+    border-color: #d1d5db !important;
+    background: #ffffff !important;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-white/5 bg-[var(--color-ink-900)] shadow-lg shadow-black/20;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 bg-[var(--color-brand-500)] text-white hover:bg-[var(--color-brand-600)];
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 text-slate-300 hover:bg-white/5;
+  }
+  .input {
+    @apply w-full rounded-lg border border-white/10 bg-[var(--color-ink-850)] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-[var(--color-brand-500)] focus:ring-1 focus:ring-[var(--color-brand-500)];
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+}
+
+/*
+ * Light content surface — applied to the main content area only.
+ * The global left menu, the publication viewer header (.keep-dark) and the
+ * app footer remain dark. Rules are intentionally unlayered so they win over
+ * Tailwind's layered utilities.
+ */
+.content-surface {
+  --color-ink-950: #f4f6f8;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #f7f8fa;
+  --color-ink-800: #e7edf4;
+  --color-ink-700: #cbd5e1;
+  --color-ink-600: #94a3b8;
+  background-color: #f4f6f8;
+  color: #1e293b;
+}
+.content-surface h1 {
+  letter-spacing: -0.03em;
+}
+.content-surface .text-white {
+  color: #0f172a;
+}
+.content-surface .bg-\[var\(--color-brand-500\)\],
+.content-surface .bg-\[var\(--color-brand-600\)\],
+.content-surface .btn-primary {
+  color: #ffffff;
+}
+.content-surface .text-slate-100 {
+  color: #0f172a;
+}
+.content-surface .text-slate-200 {
+  color: #1e293b;
+}
+.content-surface .text-slate-300 {
+  color: #334155;
+}
+.content-surface .text-slate-400 {
+  color: #475569;
+}
+.content-surface .text-slate-500 {
+  color: #64748b;
+}
+.content-surface .border-white\/5 {
+  border-color: #e3e8ef;
+}
+.content-surface .border-white\/10 {
+  border-color: #d6deea;
+}
+.content-surface .bg-white\/5 {
+  background-color: #f1f5f9;
+}
+.content-surface .bg-white\/10 {
+  background-color: #e2e8f0;
+}
+.content-surface .hover\:bg-white\/5:hover {
+  background-color: #eef2f6;
+}
+.content-surface .hover\:bg-white\/10:hover {
+  background-color: #e2e8f0;
+}
+.content-surface .hover\:text-white:hover,
+.content-surface .hover\:text-slate-100:hover {
+  color: #0f172a;
+}
+.content-surface .hover\:text-slate-200:hover {
+  color: #1e293b;
+}
+.content-surface .hover\:text-slate-300:hover {
+  color: #334155;
+}
+.content-surface .hover\:text-rose-200:hover,
+.content-surface .hover\:text-rose-300:hover,
+.content-surface .hover\:text-rose-400:hover {
+  color: #9f1239;
+}
+
+/* Reader chrome stays a dark console; the article stays on the light page. */
+.content-surface .keep-dark {
+  --color-ink-950: #0a0f1a;
+  --color-ink-900: #0f1626;
+  --color-ink-850: #141d33;
+  --color-ink-800: #1a2440;
+  --color-ink-700: #25324f;
+  --color-ink-600: #34425f;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  color: #e2e8f0;
+}
+.content-surface .keep-dark,
+.content-surface .keep-dark .text-white {
+  color: #ffffff;
+}
+.content-surface .keep-dark .text-slate-100 { color: #f1f5f9; }
+.content-surface .keep-dark .text-slate-200 { color: #e2e8f0; }
+.content-surface .keep-dark .text-slate-300 { color: #cbd5e1; }
+.content-surface .keep-dark .text-slate-400 { color: #94a3b8; }
+.content-surface .keep-dark .text-slate-500 { color: #64748b; }
+.content-surface .keep-dark .bg-white\/5 { background-color: rgba(255, 255, 255, 0.05); }
+.content-surface .keep-dark .bg-white\/10 { background-color: rgba(255, 255, 255, 0.1); }
+.content-surface .keep-dark .hover\:bg-white\/5:hover { background-color: rgba(255, 255, 255, 0.06); }
+.content-surface .keep-dark .hover\:bg-white\/10:hover { background-color: rgba(255, 255, 255, 0.12); }
+.content-surface .keep-dark .border-white\/10 { border-color: rgba(255, 255, 255, 0.1); }
+.content-surface .keep-dark .btn-ghost { color: #e2e8f0; }
+.content-surface .keep-dark .btn-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.content-surface .keep-dark .text-white\/70 {
+  color: rgba(255, 255, 255, 0.7);
+}
+.content-surface .keep-dark .bg-white\/10 {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.content-surface .keep-dark .border-white\/5 {
+  border-color: rgba(255, 255, 255, 0.05);
+}
+.content-surface .keep-dark .hover\:text-white:hover {
+  color: #ffffff;
+}
+.content-surface .keep-dark .hover\:text-slate-200:hover {
+  color: #e2e8f0;
+}
+.content-surface .keep-dark .hover\:text-slate-300:hover {
+  color: #cbd5e1;
+}
+
+/*
+ * Form controls bake light colors into .input / .btn-ghost, so the utility
+ * overrides above never reach them. On the light surface that makes select
+ * values, typed text, and ghost buttons disappear.
+ */
+.content-surface .input,
+.content-surface select,
+.content-surface textarea {
+  color: #0f172a;
+  color-scheme: light;
+}
+.content-surface select.input {
+  padding-right: 2.25rem;
+}
+.content-surface .input::placeholder,
+.content-surface textarea::placeholder {
+  color: #64748b;
+}
+.content-surface select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+.content-surface .btn-ghost {
+  color: #334155;
+}
+.content-surface .btn-ghost:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Accent text written for the dark chrome is too pale on the light surface. */
+.content-surface .text-rose-300,
+.content-surface .text-rose-400 { color: #be123c; }
+.content-surface .text-rose-200 { color: #9f1239; }
+.content-surface .text-amber-300,
+.content-surface .text-amber-400 { color: #b45309; }
+.content-surface .text-emerald-300,
+.content-surface .text-emerald-400 { color: #047857; }
+.content-surface .text-sky-300,
+.content-surface .text-sky-400 { color: #0369a1; }
+.content-surface .text-violet-400 { color: #6d28d9; }
+.content-surface .text-orange-400 { color: #c2410c; }
+.content-surface .text-teal-400 { color: #0f766e; }
+.content-surface .text-cyan-400 { color: #0e7490; }
+.content-surface .text-zinc-400 { color: #3f3f46; }
+.content-surface .btn-ghost.text-rose-300 {
+  color: #be123c;
+}
+.content-surface .btn-ghost.text-rose-300:hover {
+  color: #9f1239;
+  background-color: #ffe4e6;
+}
+
+/* Links and active tabs use the light brand steps. Darken them here only. */
+.content-surface {
+  --color-brand-200: #075985;
+  --color-brand-300: #0369a1;
+  --color-brand-400: #0284c7;
+}
+.content-surface .card {
+  border-color: #e6ebf2;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.content-surface .badge.bg-slate-500\/15 { background-color: #f1f5f9; color: #475569; }
+.content-surface .badge.bg-amber-500\/15 { background-color: #fff7ed; color: #c2410c; }
+.content-surface .badge.bg-sky-500\/15 { background-color: #f0f9ff; color: #0369a1; }
+.content-surface .badge.bg-emerald-500\/15 { background-color: #ecfdf5; color: #047857; }
+.content-surface .badge.bg-zinc-500\/15 { background-color: #f4f4f5; color: #3f3f46; }
+.content-surface .badge.bg-rose-500\/15 { background-color: #fff1f2; color: #be123c; }
+.content-surface .hover\:border-white\/20:hover {
+  border-color: #cbd5e1;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.doc-prose img,
+.doc-prose video,
+.doc-prose iframe,
+.doc-prose table {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .content-surface .px-8 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .content-surface .py-8 {
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+}

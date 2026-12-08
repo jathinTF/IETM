@@ -1,0 +1,442 @@
+// IETM (Interactive Electronic Technical Manual) data model
+// S1000D-inspired: Publications -> Data Modules (tree) -> structured content,
+// plus Illustrated Parts Catalog, interactive Fault Isolation, media, and collaboration.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearchPostgres"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Users & access control
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  AUTHOR
+  REVIEWER
+  VIEWER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  fullName     String
+  role         Role     @default(VIEWER)
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  publications   Publication[]    @relation("PublicationAuthor")
+  moduleVersions DataModuleVersion[]
+  media          MediaAsset[]
+  bookmarks      Bookmark[]
+  annotations    Annotation[]
+  auditLogs      AuditLog[]
+}
+
+// ---------------------------------------------------------------------------
+// Publications
+// ---------------------------------------------------------------------------
+
+enum PublicationStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SecurityClass {
+  UNCLASSIFIED
+  RESTRICTED
+  CONFIDENTIAL
+  SECRET
+}
+
+model Publication {
+  id             String            @id @default(cuid())
+  code           String            @unique // Publication Module code (e.g. PM-IETM-DEMO-00001-00)
+  title          String
+  description    String?
+  modelIdent     String? // model / product identification code
+  issueNumber    String            @default("001")
+  issueDate      DateTime          @default(now())
+  language       String            @default("en-US")
+  status         PublicationStatus @default(DRAFT)
+  security       SecurityClass     @default(UNCLASSIFIED)
+  applicability  String? // applicability statement (which products/serials)
+  thumbnailUrl   String?
+  createdById    String?
+  createdBy      User?             @relation("PublicationAuthor", fields: [createdById], references: [id])
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  dataModules DataModule[]
+  glossary    GlossaryTerm[]
+
+  @@index([status])
+  @@index([code])
+}
+
+model GlossaryTerm {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  term          String
+  abbreviation  String?
+  definition    String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([publicationId, term])
+  @@index([publicationId])
+}
+
+// ---------------------------------------------------------------------------
+// Data Modules (the navigable, interactive content units)
+// ---------------------------------------------------------------------------
+
+enum DataModuleType {
+  DESCRIPTIVE // general/system description
+  PROCEDURAL // step-by-step procedures
+  FAULT // fault isolation / troubleshooting
+  IPC // illustrated parts catalog
+  WIRING // wiring / schematic
+  PROCESS // process / maintenance planning
+  CHECKLIST
+  CONTAINER // grouping node (folder in the TOC)
+}
+
+enum DataModuleStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+}
+
+model DataModule {
+  id            String           @id @default(cuid())
+  dmc           String           @unique // Data Module Code
+  title         String
+  type          DataModuleType   @default(DESCRIPTIVE)
+  status        DataModuleStatus @default(DRAFT)
+  security      SecurityClass    @default(UNCLASSIFIED)
+  applicability String?
+  version       Int              @default(1)
+  issueNumber   String           @default("001")
+
+  // Structured content blocks (rich, interactive). See ContentBlock typing in app.
+  content     Json?
+  // Flattened plain text used for full-text search.
+  contentText String @default("")
+
+  // TOC tree position
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  parentId      String?
+  parent        DataModule? @relation("ModuleTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children      DataModule[] @relation("ModuleTree")
+  orderIndex    Int          @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions       DataModuleVersion[]
+  media          MediaAsset[]
+  bookmarks      Bookmark[]
+  annotations    Annotation[]
+  ipcFigures     IpcFigure[]
+  faults         Fault[]
+  outgoingRefs   CrossReference[]    @relation("RefFrom")
+  incomingRefs   CrossReference[]    @relation("RefTo")
+
+  @@index([publicationId])
+  @@index([parentId])
+  @@index([type])
+  @@index([status])
+}
+
+model DataModuleVersion {
+  id           String   @id @default(cuid())
+  dataModuleId String
+  dataModule   DataModule @relation(fields: [dataModuleId], references: [id], onDelete: Cascade)
+  version      Int
+  content      Json?
+  contentText  String   @default("")
+  changeReason String?
+  changedById  String?
+  changedBy    User?    @relation(fields: [changedById], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@unique([dataModuleId, version])
+  @@index([dataModuleId])
+}
+
+model CrossReference {
+  id        String   @id @default(cuid())
+  fromId    String
+  from      DataModule @relation("RefFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        DataModule @relation("RefTo", fields: [toId], references: [id], onDelete: Cascade)
+  label     String?
+  createdAt DateTime @default(now())
+
+  @@unique([fromId, toId])
+  @@index([fromId])
+  @@index([toId])
+}
+
+// ---------------------------------------------------------------------------
+// Media assets
+// ---------------------------------------------------------------------------
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  MODEL3D
+  PDF
+  OTHER
+}
+
+model MediaAsset {
+  id           String    @id @default(cuid())
+  filename     String // stored filename
+  originalName String
+  mimeType     String
+  size         Int
+  url          String // public URL/path
+  type         MediaType @default(IMAGE)
+  title        String?
+  altText      String?
+  width        Int?
+  height       Int?
+
+  dataModuleId String?
+  dataModule   DataModule? @relation(fields: [dataModuleId], references: [id], onDelete: SetNull)
+
+  uploadedById String?
+  uploadedBy   User?     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime  @default(now())
+
+  ipcFigures IpcFigure[]
+  faultSteps FaultStep[]
+  markers    MediaMarker[]
+
+  @@index([dataModuleId])
+  @@index([type])
+}
+
+// Interactive part-location markers placed on a media asset (2D image hotspot
+// or 3D model annotation). Optionally linked to a catalog Part.
+model MediaMarker {
+  id          String     @id @default(cuid())
+  mediaId     String
+  media       MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  label       String // callout number/letter shown on the pin
+  // 2D hotspot position (percent of image) for IMAGE assets
+  x           Float?
+  y           Float?
+  // 3D annotation anchor for MODEL3D assets (model-viewer position/normal strings)
+  position3d  String?
+  normal3d    String?
+  // Optional link to the master parts catalog
+  partId      String?
+  part        Part?      @relation(fields: [partId], references: [id], onDelete: SetNull)
+  // Denormalized info (used when no catalog part is linked, or to override)
+  title       String?
+  description String?
+  // Area that lights up when this marker is selected.
+  // 2D: { kind: "rect", x, y, w, h } as percentages of the image.
+  // 3D: { kind: "faces", mesh, primitive, indices } on the model.
+  highlight   Json?
+  orderIndex  Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([mediaId])
+  @@index([partId])
+}
+
+// ---------------------------------------------------------------------------
+// Illustrated Parts Catalog (IPC)
+// ---------------------------------------------------------------------------
+
+model Part {
+  id           String   @id @default(cuid())
+  partNumber   String   @unique
+  cageCode     String? // Commercial and Government Entity code
+  nsn          String? // NATO Stock Number
+  name         String
+  description  String?
+  manufacturer String?
+  unitOfMeasure String  @default("EA")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items   IpcItem[]
+  markers MediaMarker[]
+
+  @@index([partNumber])
+  @@index([nsn])
+}
+
+model IpcFigure {
+  id           String   @id @default(cuid())
+  dataModuleId String
+  dataModule   DataModule @relation(fields: [dataModuleId], references: [id], onDelete: Cascade)
+  figureNumber String
+  title        String
+  mediaId      String?
+  media        MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  orderIndex   Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  items IpcItem[]
+
+  @@index([dataModuleId])
+}
+
+model IpcItem {
+  id         String   @id @default(cuid())
+  figureId   String
+  figure     IpcFigure @relation(fields: [figureId], references: [id], onDelete: Cascade)
+  itemNumber String // callout / index number on the illustration
+  partId     String
+  part       Part     @relation(fields: [partId], references: [id])
+  quantity   Int      @default(1)
+  notes      String?
+  // hotspot coordinates on the illustration (percent based) for interactivity
+  hotspotX   Float?
+  hotspotY   Float?
+
+  @@index([figureId])
+  @@index([partId])
+}
+
+// ---------------------------------------------------------------------------
+// Interactive Fault Isolation (troubleshooting decision graph)
+// ---------------------------------------------------------------------------
+
+enum FaultStepKind {
+  QUESTION // ask the technician something
+  ACTION // perform an action / measurement
+  CAUSE // identified root cause
+  END // resolution / end of path
+}
+
+model Fault {
+  id           String   @id @default(cuid())
+  dataModuleId String
+  dataModule   DataModule @relation(fields: [dataModuleId], references: [id], onDelete: Cascade)
+  code         String   @unique
+  title        String
+  description  String?
+  startStepId  String? // entry point into the decision graph
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  steps FaultStep[]
+
+  @@index([dataModuleId])
+}
+
+model FaultStep {
+  id        String        @id @default(cuid())
+  faultId   String
+  fault     Fault         @relation(fields: [faultId], references: [id], onDelete: Cascade)
+  kind      FaultStepKind @default(QUESTION)
+  text      String
+  detail    String?
+  mediaId   String?
+  media     MediaAsset?   @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now())
+
+  transitionsFrom FaultTransition[] @relation("TransFrom")
+  transitionsTo   FaultTransition[] @relation("TransTo")
+
+  @@index([faultId])
+}
+
+model FaultTransition {
+  id        String   @id @default(cuid())
+  fromId    String
+  from      FaultStep @relation("TransFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        FaultStep @relation("TransTo", fields: [toId], references: [id], onDelete: Cascade)
+  label     String // e.g. "Yes", "No", "Reading > 5V"
+  orderIndex Int     @default(0)
+
+  @@index([fromId])
+  @@index([toId])
+}
+
+// ---------------------------------------------------------------------------
+// Collaboration: bookmarks & annotations
+// ---------------------------------------------------------------------------
+
+model Bookmark {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dataModuleId String
+  dataModule   DataModule @relation(fields: [dataModuleId], references: [id], onDelete: Cascade)
+  label        String?
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, dataModuleId])
+  @@index([userId])
+}
+
+model Annotation {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dataModuleId String
+  dataModule   DataModule @relation(fields: [dataModuleId], references: [id], onDelete: Cascade)
+  blockId      String? // which content block it anchors to
+  text         String
+  color        String   @default("#fde047")
+  resolved     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([dataModuleId])
+}
+
+// ---------------------------------------------------------------------------
+// Audit trail
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String // CREATE / UPDATE / DELETE / LOGIN / VIEW ...
+  entity    String // entity name
+  entityId  String?
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+}
+
+// Single-row product configuration (branding, feature switches, authoring defaults).
+model AppConfig {
+  id        String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}
